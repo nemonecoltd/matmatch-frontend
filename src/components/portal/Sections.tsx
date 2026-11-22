@@ -183,7 +183,7 @@ export function ServicesSection() {
             {/* 썸네일은 각 서비스의 OG(대표) 이미지 — 모바일은 왼쪽 작은 이미지, 데스크톱은 위쪽 원본 비율 */}
             <div className="w-[124px] flex-shrink-0 overflow-hidden bg-[#F5F8FB] sm:w-[160px] md:aspect-[1024/500] md:w-auto">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.image} alt={`${s.name} 대표 이미지`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              <img src={s.image} alt={`${s.name} — ${s.title}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col p-3.5 md:p-4">
               <p className="text-[11px] font-semibold text-[#35577A]">{s.no} · {s.name}</p>
@@ -197,7 +197,7 @@ export function ServicesSection() {
       {/* 와랑스튜디오 LAB — 서비스 5칸과 별개로 아래에 가로 띠 */}
       <OutLink href={PORTAL_LAB.url} service="lab" slot="service_lab" className="group relative mt-5 flex min-h-[132px] items-center overflow-hidden rounded-2xl no-underline">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PORTAL_LAB.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_72%] transition-transform duration-500 group-hover:scale-[1.03]" />
+        <img src={PORTAL_LAB.image} alt="제주 들판과 돌담 사이에 서 있는 흰색 단층 건물, 와랑스튜디오 일러스트" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_72%] transition-transform duration-500 group-hover:scale-[1.03]" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#16212e]/90 via-[#16212e]/60 to-[#16212e]/10" />
         <div className="relative flex w-full flex-col gap-3 p-5 text-white md:flex-row md:items-center md:justify-between md:px-10">
           <div>
