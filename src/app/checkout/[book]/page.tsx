@@ -5,10 +5,12 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import BottomTabBar from '@/components/BottomTabBar';
 import { getBook } from '@/lib/books';
+import { CHECKOUT_ENABLED } from '@/lib/booksCheckout';
+import CheckoutView from './CheckoutView';
 
-// 결제 연동 전 단계 — 크롤러가 이 페이지를 상품 페이지로 오인하지 않도록 색인 대상에서 제외한다.
+// 결제 화면은 어느 쪽이든 색인 대상이 아니다(상품 페이지는 /books). 스위치가 꺼져 있으면 '준비 중' 안내만 보인다.
 export const metadata: Metadata = {
-  title: '결제 준비 중 | 네모네AIM',
+  title: '결제 | 네모네AIM',
   robots: { index: false, follow: false },
 };
 
@@ -20,6 +22,19 @@ export default function CheckoutPage({ params }: { params: { book: string } }) {
     title = getBook(params.book).title;
   } catch {
     notFound();
+  }
+
+  if (CHECKOUT_ENABLED) {
+    return (
+      <div className="min-h-screen bg-[#0c0c0c]">
+        <Header />
+        <main className="mx-auto max-w-[640px] px-5 pb-28 pt-28 md:pt-36">
+          <CheckoutView bookSlug={params.book} bookTitle={title} />
+        </main>
+        <Footer />
+        <BottomTabBar />
+      </div>
+    );
   }
 
   return (

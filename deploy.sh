@@ -45,6 +45,16 @@ echo "▶ 빌드"
 # 로컬 .next/cache/fetch-cache에 남은 며칠 전 /portal/today 응답이 그대로 index.html에 구워져 배포되던 문제(2026-10-29,
 # 배포 직후 10분간 포털이 6일 전 데이터로 보임) — 빌드 전에 비워 터널로 받은 최신 데이터만 쓰게 한다.
 rm -rf .next/cache/fetch-cache
+# 전자책 결제 UI 스위치·토스 클라이언트 키 — 빌드 시점에 번들에 박힌다(NEXT_PUBLIC_*).
+# 로컬 전용 파일(~/.config/nemone/books_checkout.env, 저장소 밖)에 NEXT_PUBLIC_BOOKS_CHECKOUT=1 과 NEXT_PUBLIC_TOSS_CLIENT_KEY=... 를 넣었을 때만 켜진다.
+# 파일이 없으면 결제 UI는 꺼진 채 배포된다(기본). 클라이언트 키는 공개용이라 번들에 들어가도 되지만 시크릿 키는 절대 여기 넣지 않는다.
+BOOKS_ENV="$HOME/.config/nemone/books_checkout.env"
+if [ -f "$BOOKS_ENV" ]; then
+  set -a; . "$BOOKS_ENV"; set +a
+  echo "▶ 전자책 결제 설정 적용: CHECKOUT=${NEXT_PUBLIC_BOOKS_CHECKOUT:-0}"
+else
+  unset NEXT_PUBLIC_BOOKS_CHECKOUT NEXT_PUBLIC_TOSS_CLIENT_KEY
+fi
 npm run build
 
 kill $TUNNEL_PID 2>/dev/null || true

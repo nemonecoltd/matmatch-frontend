@@ -6,6 +6,8 @@ import Footer from '@/components/Footer';
 import BottomTabBar from '@/components/BottomTabBar';
 import EntitlementBadge from './EntitlementBadge';
 import PurchaseSection from './PurchaseSection';
+import { CHECKOUT_ENABLED } from '@/lib/booksCheckout';
+import { FULL_BOOK_PRICE_KRW } from '@/lib/bookPrice';
 import { getBook, getPartIntroMarkdown, markdownToPlainText, type BookPart } from '@/lib/books';
 
 const BOOK_SLUG = 'civilization';
@@ -123,6 +125,17 @@ export default function BooksPage() {
     bookFormat: 'https://schema.org/EBook',
     numberOfPages: totalChapters,
     publisher: { '@type': 'Organization', name: '네모네주식회사' },
+    // 가격(Offer)은 결제가 실제로 열려 있을 때만 선언한다 — 살 수 없는 상품에 가격을 붙이지 않는다.
+    ...(CHECKOUT_ENABLED && {
+      offers: {
+        '@type': 'Offer',
+        price: FULL_BOOK_PRICE_KRW,
+        priceCurrency: 'KRW',
+        availability: 'https://schema.org/InStock',
+        url: `${BASE_URL}/checkout/${BOOK_SLUG}`,
+        itemCondition: 'https://schema.org/NewCondition',
+      },
+    }),
     ...(book.coverImage && { image: book.coverImage }),
     hasPart: book.parts
       .flatMap((p) => p.chapters)

@@ -9,6 +9,7 @@ Disallow: /search
 # 무료 공개분(/books/*)은 검색에 잡혀야 하므로 절대 여기 넣지 않는다.
 Disallow: /library
 Disallow: /checkout
+Disallow: /reader-api
 # Next.js RSC 내부 요청 크롤 차단 (크롤 버짓 낭비 방지)
 Disallow: /*?_rsc=
 
