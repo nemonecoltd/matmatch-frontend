@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FULL_BOOK_PRICE_KRW } from '@/lib/bookPrice';
 
 /**
  * CTA·가격 카드 — 앱에서는 통째로 숨긴다(지시서 7장).
@@ -70,39 +71,27 @@ export default function PurchaseSection({ bookSlug, variant }: Props) {
   // 앱에서는 가격 섹션 자체를 렌더하지 않는다(가격 노출도 구매 동선의 일부).
   if (isApp) return null;
 
-  // Phase 1은 결제 미연동 — 가격은 확정 전이라 비워두고 구성만 보여준다(지시서 11장 Out of Scope).
-  const plans = [
-    { name: '전권', desc: '프롤로그 + 23장 + 에필로그', price: '', highlight: true },
-    { name: '부별', desc: '원하는 부만 선택 구매', price: '', highlight: false },
-    { name: '전권 + 오디오', desc: '전권 + 낭독 오디오북', price: '', highlight: false },
-  ];
-
+  // 전권 1종 12,900원(2026-12-03 확정). 부별·오디오 상품은 두지 않는다. 결제는 아직 연동 전이라 구매 버튼은 '결제 준비 중' 안내 페이지로 이어진다.
   return (
     <section id="pricing" className="hidden scroll-mt-28 md:block">
       <h2 className="mb-10 text-[10px] font-black uppercase tracking-[0.35em] text-white/40">Price</h2>
-      <div className="grid gap-4 md:grid-cols-3">
-        {plans.map((plan) => (
-          <div
-            key={plan.name}
-            className={`flex flex-col rounded-sm border p-6 ${
-              plan.highlight ? 'border-[#D4AF37]/60 bg-[#D4AF37]/5' : 'border-white/10'
-            }`}
-          >
-            <h3
-              className={`mb-2 text-base font-bold not-italic ${
-                plan.highlight ? 'text-[#D4AF37]' : 'text-white'
-              }`}
-            >
-              {plan.name}
-            </h3>
-            <p className="mb-6 break-keep text-[13px] font-light leading-relaxed text-white/50">
-              {plan.desc}
-            </p>
-            <p className="mt-auto text-sm font-bold text-white/70">
-              {plan.price || <span className="text-white/35">가격 준비 중</span>}
-            </p>
-          </div>
-        ))}
+      <div className="max-w-[560px] rounded-sm border border-[#D4AF37]/60 bg-[#D4AF37]/5 p-7">
+        <h3 className="mb-2 text-base font-bold not-italic text-[#D4AF37]">전권</h3>
+        <p className="mb-5 break-keep text-[13px] font-light leading-relaxed text-white/60">
+          프롤로그 + 5부 23장 + 에필로그. 웹에서 열람하는 전자책이며, 한 번 구매하면 영구적으로 열람할 수 있습니다.
+        </p>
+        <p className="mb-5 text-2xl font-bold not-italic text-white">
+          {FULL_BOOK_PRICE_KRW.toLocaleString('ko-KR')}원
+        </p>
+        <ul className="mb-5 space-y-1.5 text-[12px] font-light leading-relaxed text-white/45">
+          <li>· 구매 전에 프롤로그와 1부를 무료로 전문 공개합니다.</li>
+          <li>· 결제일로부터 7일 이내, 유료 본문을 열람하기 전에는 전액 환불됩니다.</li>
+        </ul>
+        <p className="text-[12px] font-light text-white/40">
+          <Link href="/refund" className="underline underline-offset-4 hover:text-white/70">환불·청약철회 안내</Link>
+          {' · '}
+          <Link href="/terms" className="underline underline-offset-4 hover:text-white/70">북스 이용약관</Link>
+        </p>
       </div>
       <p className="mt-6 text-[12px] font-light text-white/35">
         결제 기능은 준비 중입니다. 프롤로그와 1부는 지금 바로 무료로 읽으실 수 있습니다.
