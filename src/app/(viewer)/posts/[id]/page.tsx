@@ -6,7 +6,7 @@ import CommentsSection from './CommentsSection';
 import ViewAdSlot from './ViewAdSlot';
 import InArticleAd from './InArticleAd';
 import AdSlot from '@/components/AdSlot';
-import ProductRecommendation, { pickProduct, type AffiliateProduct } from './ProductRecommendation';
+import ProductRecommendation, { pickProduct, COUPANG_REPLACED_BY_PROMO, type AffiliateProduct } from './ProductRecommendation';
 import ArticleNavArrows from './ArticleNavArrows';
 import MediaUnit from './MediaUnit';
 import { getServicePostMap } from '@/lib/serviceHome';
@@ -373,7 +373,7 @@ export default async function PostDetail({ params }: { params: Promise<{ id: str
             })()}
           </div>
 
-          {recommendedProduct && <ProductRecommendation product={recommendedProduct} />}
+          {(COUPANG_REPLACED_BY_PROMO || recommendedProduct) && <ProductRecommendation product={recommendedProduct} />}
 
           {/* RELATED STORIES — NEXT STORY 박스는 삭제(2026-10-03 매출개선, prev/next 이동은
               ArticleNavArrows 좌우 고정 화살표가 계속 담당). 3번째 칸은 related3Override가
