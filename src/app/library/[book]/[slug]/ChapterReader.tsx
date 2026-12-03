@@ -93,7 +93,7 @@ export default function ChapterReader({ book, slug }: { book: string; slug: stri
       <div className={box}>
         <h1 className="mb-3 break-keep font-classic text-xl italic text-white">로그인이 필요합니다</h1>
         <p className="mb-6 break-keep text-sm font-light leading-relaxed text-white/50">구매하신 계정으로 로그인하면 이어서 읽으실 수 있습니다.</p>
-        <button onClick={signInWithGoogle} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold tracking-[0.1em] text-[#0c0c0c]">로그인</button>
+        <button onClick={() => signInWithGoogle(window.location.href)} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold tracking-[0.1em] text-[#0c0c0c]">로그인</button>
       </div>
     );
   }

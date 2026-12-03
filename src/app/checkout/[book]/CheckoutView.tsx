@@ -80,7 +80,7 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
       <div className={center}>
         <h1 className="mb-3 font-classic text-2xl italic text-white">로그인 후 구매할 수 있습니다</h1>
         <p className="mb-6 break-keep text-sm font-light text-white/50">구매 내역은 계정에 저장되어 어느 기기에서든 이어서 읽을 수 있습니다.</p>
-        <button onClick={signInWithGoogle} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold tracking-[0.1em] text-[#0c0c0c]">로그인</button>
+        <button onClick={() => signInWithGoogle(window.location.href)} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold tracking-[0.1em] text-[#0c0c0c]">로그인</button>
       </div>
     );
   }

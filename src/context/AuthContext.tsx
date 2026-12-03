@@ -8,8 +8,8 @@ type AuthContextType = {
   user: User | null
   session: Session | null
   isLoading: boolean
-  signInWithGoogle: () => Promise<void>
-  signInWithNaver: () => Promise<void>
+  signInWithGoogle: (returnTo?: string) => Promise<void>
+  signInWithNaver: (returnTo?: string) => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -35,18 +35,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const signInWithGoogle = async () => {
+  // returnTo: 로그인 뒤 돌아올 전체 주소(같은 도메인). 생략하면 사이트 홈. 인증 센터가 nemoneai.com 하위 주소만 허용한다.
+  const signInWithGoogle = async (returnTo?: string) => {
     // 통합 인증 센터로 리다이렉트
     const authUrl = process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:3002';
     // 로그인 완료 후 되돌아올 주소를 next 파라미터로 넘김
-    const currentUrl = window.location.origin;
+    const currentUrl = typeof returnTo === 'string' && returnTo.startsWith(window.location.origin + '/') ? returnTo : window.location.origin;
     window.location.href = `${authUrl}/login?next=${encodeURIComponent(currentUrl)}`;
   }
 
-  const signInWithNaver = async () => {
+  const signInWithNaver = async (returnTo?: string) => {
     // 통합 인증 센터로 리다이렉트
     const authUrl = process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:3002';
-    const currentUrl = window.location.origin;
+    const currentUrl = typeof returnTo === 'string' && returnTo.startsWith(window.location.origin + '/') ? returnTo : window.location.origin;
     window.location.href = `${authUrl}/login?provider=naver&next=${encodeURIComponent(currentUrl)}`;
   }
 

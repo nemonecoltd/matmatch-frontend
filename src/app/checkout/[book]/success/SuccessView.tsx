@@ -59,7 +59,7 @@ export default function SuccessView() {
       <>
         <h1 className="mb-3 font-classic text-2xl italic text-white">로그인이 필요합니다</h1>
         <p className="mb-6 break-keep text-sm font-light text-white/50">결제를 확인하려면 결제하신 계정으로 로그인해 주세요. 결제는 로그인 후 자동으로 확인됩니다.</p>
-        <button onClick={signInWithGoogle} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold text-[#0c0c0c]">로그인</button>
+        <button onClick={() => signInWithGoogle(window.location.href)} className="rounded-sm bg-[#D4AF37] px-7 py-3.5 text-[13px] font-bold text-[#0c0c0c]">로그인</button>
       </>
     );
   }
