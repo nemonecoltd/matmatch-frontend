@@ -37,6 +37,7 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
       try {
         const res = await fetch('/api/orders', { method: 'POST', headers: authHeaders(token), body: JSON.stringify({ product_id: FULL_PRODUCT_ID }) });
         if (res.status === 409) { setPhase('owned'); return; }
+        if (res.status === 403) { setNote('결제 준비 중입니다. 곧 오픈합니다.'); setPhase('error'); return; }   // 서버 허용 계정 제한(테스트 기간)
         if (res.status === 429) { setNote('요청이 많습니다. 잠시 뒤 다시 시도해 주세요.'); setPhase('error'); return; }
         if (!res.ok) { setNote('주문을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); setPhase('error'); return; }
         const o = await res.json();
