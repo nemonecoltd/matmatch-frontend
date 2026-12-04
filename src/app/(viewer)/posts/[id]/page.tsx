@@ -250,11 +250,13 @@ export default async function PostDetail({ params }: { params: Promise<{ id: str
 
   const getVid = (u: string) => {
     if(!u || u.includes('spotify.com') || u.includes('open.spotify')) return null;
-    const match = u.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&?]{11})/);
+    const match = u.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([^&?\/]{11})/);
     return match ? match[1] : null; 
   };
 
   const videoId = getVid(data.youtube_url || data.video_url);
+  // 쇼츠는 세로 영상 — 가로 16:9 틀에 넣으면 좌우가 비어 보여 MediaUnit이 세로 틀로 그린다
+  const videoIsShort = /youtube\.com\/shorts\//.test(data.youtube_url || data.video_url || '');
   const spotifyUrl = getSpotifyEmbedUrl(data.video_url || data.youtube_url);
   const applePodcastUrl = getApplePodcastEmbedUrl(data.video_url || data.youtube_url);
   const selfAudioUrl = getSelfHostedAudioUrl(data.video_url || data.youtube_url);
@@ -349,7 +351,7 @@ export default async function PostDetail({ params }: { params: Promise<{ id: str
           </header>
 
           {/* READ·LISTEN·WATCH 유닛 — 히어로 밖(검정 배경)으로 승격(지시서 3-2장) */}
-          <MediaUnit videoId={videoId} spotifyUrl={spotifyUrl} applePodcastUrl={applePodcastUrl} audioUrl={selfAudioUrl} />
+          <MediaUnit videoId={videoId} videoIsShort={videoIsShort} spotifyUrl={spotifyUrl} applePodcastUrl={applePodcastUrl} audioUrl={selfAudioUrl} />
 
           {/* 본문 및 Drop Cap 스타일 보존 (이탤릭 제거로 가독성 강화) */}
           <div className="text-gray-200 leading-[2] text-lg max-w-[720px] mx-auto mb-12 prose-custom font-light tracking-[-0.01em] not-italic">

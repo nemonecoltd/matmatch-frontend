@@ -4,11 +4,13 @@
 // 이미 갖고 있는 걸 그대로 props로 받아 쓰고, 여기선 카드 wrapper만 새로 제공한다.
 export default function MediaUnit({
   videoId,
+  videoIsShort = false,
   spotifyUrl,
   applePodcastUrl,
   audioUrl = null,
 }: {
   videoId: string | null;
+  videoIsShort?: boolean;
   spotifyUrl: string | null;
   applePodcastUrl: string | null;
   // 자체 호스팅 오디오(우리 GCS의 m4a 등) — 외부 플랫폼 임베드가 없어 <audio>로 직접 재생한다.
@@ -21,7 +23,7 @@ export default function MediaUnit({
       {videoId && (
         <div>
           <p className="text-[#D4AF37] text-[11px] font-black tracking-[0.35em] uppercase mb-3">🎬 WATCH</p>
-          <div className="w-full aspect-video rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-black">
+          <div className={`rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-black ${videoIsShort ? 'mx-auto w-full max-w-[360px] aspect-[9/16]' : 'w-full aspect-video'}`}>
             <iframe className="w-full h-full" src={`https://www.youtube.com/embed/${videoId}?rel=0`} allowFullScreen />
           </div>
         </div>
