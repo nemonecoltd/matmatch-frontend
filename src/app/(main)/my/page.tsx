@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { Heart, LogOut, Settings, ExternalLink } from 'lucide-react';
+import { Heart, LogOut, Settings, ExternalLink, BookOpen } from 'lucide-react';
+import BookOrdersPanel from '@/components/books/BookOrdersPanel';
 
 const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL || 'https://auth.nemoneai.com';
 
@@ -109,6 +110,25 @@ export default function MyPage() {
             <LogOut size={13} /> 로그아웃
           </button>
         </div>
+      </section>
+
+      {/* 내 서재 — 전자책 열람·구매 내역·환불 신청 (구매한 적이 없어도 무료 공개분으로 들어가는 입구 역할) */}
+      <section className="py-8 border-b border-white/10">
+        <h2 className="flex items-center gap-2 text-[10px] font-black text-white/40 uppercase tracking-[0.25em] mb-5">
+          <BookOpen size={12} className="text-[#D4AF37]" />
+          내 서재
+        </h2>
+        <Link
+          href="/library"
+          className="group mb-8 flex items-center justify-between gap-4 rounded-lg border border-white/[.07] bg-white/[.02] p-5 no-underline transition-colors hover:border-[#D4AF37]/30"
+        >
+          <div className="min-w-0">
+            <p className="text-base font-bold italic text-white/85 group-hover:text-white">맛의 문명사</p>
+            <p className="mt-1 text-[12px] font-light text-white/40">구매한 책 이어읽기 · 프롤로그와 1부는 무료</p>
+          </div>
+          <span className="text-xl text-[#D4AF37]/60 group-hover:text-[#D4AF37]" aria-hidden>→</span>
+        </Link>
+        <BookOrdersPanel />
       </section>
 
       {/* 찜한 기사 */}

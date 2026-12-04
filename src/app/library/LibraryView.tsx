@@ -3,21 +3,16 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { BUSINESS } from '@/lib/business';
+import BookOrdersPanel from '@/components/books/BookOrdersPanel';
 import { authHeaders, CHECKOUT_ENABLED, FULL_PRODUCT_ID, isAppShell } from '@/lib/booksCheckout';
 
 interface Ch { slug: string; no: number | null; title: string; free: boolean; partKind: string; partNo: number | null; partTitle: string | null }
-interface Order { id: string; product_id: string; amount: number; status: string; approved_at: string | null; refunded_at: string | null; receipt_url: string | null; created_at: string }
-
-const STATUS: Record<string, string> = { paid: '결제 완료', refunded: '환불 완료', pending: '결제 대기', confirming: '확인 중', failed: '결제 실패', expired: '만료' };
-const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '');
 
 export default function LibraryView({ bookSlug, bookTitle, chapters }: { bookSlug: string; bookTitle: string; chapters: Ch[] }) {
   const { session, isLoading, signInWithGoogle } = useAuth();
   const token = session?.access_token;
   const [owned, setOwned] = useState<Set<string> | null>(null);
   const [resume, setResume] = useState<{ chapter: string | null; percent: number } | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -26,12 +21,10 @@ export default function LibraryView({ bookSlug, bookTitle, chapters }: { bookSlu
     Promise.all([
       fetch(`/api/entitlements/chapters?book=${bookSlug}`, { headers: h, cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())),
       fetch(`/api/reading-progress/${bookSlug}`, { headers: h, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/api/orders/me', { headers: h, cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     ])
-      .then(([ent, prog, ord]) => {
+      .then(([ent, prog]) => {
         setOwned(new Set<string>(ent.products || []));
         setResume(prog);
-        setOrders(Array.isArray(ord) ? ord : []);
       })
       .catch(() => setFailed(true));
   }, [token, bookSlug]);
@@ -92,24 +85,7 @@ export default function LibraryView({ bookSlug, bookTitle, chapters }: { bookSlu
         ))}
       </ol>
 
-      {orders.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-[11px] font-black uppercase tracking-[0.25em] text-white/40">주문 내역</h2>
-          <ul className="divide-y divide-white/5 border-y border-white/10">
-            {orders.filter((o) => o.status !== 'expired').map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px] font-light text-white/70">
-                <span>{fmt(o.approved_at || o.created_at)} · {o.amount.toLocaleString()}원 · {STATUS[o.status] || o.status}</span>
-                <span className="flex gap-4 text-[12px]">
-                  {o.receipt_url && <a href={o.receipt_url} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] underline underline-offset-4">영수증</a>}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 break-keep text-[12px] font-light leading-relaxed text-white/40">
-            환불은 결제일로부터 7일 이내, 유료 본문을 열람하기 전에 가능합니다. <Link href="/refund" className="underline underline-offset-4">환불 규정</Link> 확인 후 <a href={`mailto:${BUSINESS.email}`} className="underline underline-offset-4">문의</a>해 주세요.
-          </p>
-        </section>
-      )}
+      <BookOrdersPanel onRefunded={() => window.location.reload()} />
     </>
   );
 }
