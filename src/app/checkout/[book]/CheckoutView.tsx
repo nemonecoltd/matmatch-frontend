@@ -21,6 +21,7 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [note, setNote] = useState('');
   const [paying, setPaying] = useState(false);
+  const [widgetReady, setWidgetReady] = useState(false);
   const widgetsRef = useRef<TossWidgets | null>(null);
   const started = useRef(false);
 
@@ -43,18 +44,33 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
         const o = await res.json();
         setOrder(o);
         if (!TOSS_CLIENT_KEY) { setNote('결제 설정이 아직 완료되지 않았습니다.'); setPhase('error'); return; }
-        await loadTossSdk();
-        const widgets = window.TossPayments!(TOSS_CLIENT_KEY).widgets({ customerKey: o.customer_key });
-        await widgets.setAmount({ currency: 'KRW', value: o.amount });
-        await widgets.renderPaymentMethods({ selector: '#payment-method' });
-        widgetsRef.current = widgets;
-        setPhase('ready');
+        setPhase('ready');      // 결제수단을 그릴 자리(#payment-method)를 먼저 화면에 만든다 — 위젯은 아래 effect가 그 다음에 불러온다
       } catch {
         setNote('결제창을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
         setPhase('error');
       }
     })();
   }, [isLoading, token]);
+
+  // 화면에 자리가 생긴 뒤(phase=ready)에 토스 위젯을 불러온다. 자리가 없을 때 호출하면 위젯이 렌더 대상을 못 찾는다.
+  useEffect(() => {
+    if (phase !== 'ready' || !order || widgetsRef.current) return;
+    let alive = true;
+    (async () => {
+      try {
+        await loadTossSdk();
+        const widgets = window.TossPayments!(TOSS_CLIENT_KEY).widgets({ customerKey: order.customer_key });
+        await widgets.setAmount({ currency: 'KRW', value: order.amount });
+        await widgets.renderPaymentMethods({ selector: '#payment-method' });
+        if (!alive) return;
+        widgetsRef.current = widgets;
+        setWidgetReady(true);
+      } catch {
+        if (alive) { setNote('결제창을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.'); setPhase('error'); }
+      }
+    })();
+    return () => { alive = false; };
+  }, [phase, order]);
 
   async function pay() {
     if (!order || !widgetsRef.current || paying) return;
@@ -102,7 +118,7 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
     );
   }
 
-  const canPay = agreeWithdrawal && agreeTerms && !paying;
+  const canPay = agreeWithdrawal && agreeTerms && widgetReady && !paying;
   return (
     <>
       <p className="mb-4 text-[10px] font-black uppercase tracking-[0.35em] text-[#D4AF37]">NEMONE BOOKS</p>
@@ -115,7 +131,8 @@ export default function CheckoutView({ bookSlug, bookTitle }: { bookSlug: string
         <p className="shrink-0 text-lg font-bold text-[#D4AF37]">{(order?.amount ?? FULL_BOOK_PRICE_KRW).toLocaleString()}원</p>
       </div>
 
-      <div id="payment-method" className="mb-6" />
+      <div id="payment-method" className="mb-6 min-h-[120px]" />
+      {!widgetReady && <p className="mb-6 -mt-4 text-center text-[12px] font-light text-white/40">결제수단을 불러오는 중…</p>}
 
       <div className="mb-6 space-y-3 text-[13px] font-light leading-relaxed text-white/70">
         <label className="flex cursor-pointer items-start gap-2">
