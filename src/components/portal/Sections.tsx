@@ -1,4 +1,5 @@
 import OutLink from './OutLink'
+import { BUSINESS } from '@/lib/business'
 import { fmtDate, type DiscoverPanel, type PortalItem, type PortalToday } from './types'
 import { PORTAL_LAB, PORTAL_SERVICES, PORTAL_SNS, SANTA_QUOTES } from '@/lib/portalContent'
 import { SantaWidget } from './Widgets'
@@ -280,12 +281,20 @@ export function PortalFooter() {
         <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px]" aria-label="푸터 메뉴">
           <a href="https://home.nemoneai.com" className={link}>회사소개</a>
           <a href="https://auth.nemoneai.com/terms" className={link}>이용약관</a>
+          <a href="/terms" className={link}>북스 이용약관</a>
+          <a href="/refund" className={link}>환불·청약철회 안내</a>
           <a href="https://auth.nemoneai.com/privacy" className={link}>개인정보처리방침</a>
           <a href="mailto:contact@nemoneai.com" className={link}>고객센터</a>
         </nav>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           {PORTAL_SNS.map((s) => <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#6B7785] no-underline hover:text-[#35577A]">{s.name}</a>)}
         </div>
+        {/* 사업자 정보 — 전자상거래법상 표시 사항, 값은 lib/business.ts 한 곳에서 읽는다(2026-12-04) */}
+        <address className="not-italic break-keep text-[11px] leading-[1.9] text-[#8A95A3]">
+          상호 {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.regNo} · 통신판매업 신고번호 {BUSINESS.mailOrderNo}
+          <br className="hidden md:block" />
+          <span> 주소 {BUSINESS.address} · 고객센터 {BUSINESS.tel} ({BUSINESS.hours}) · {BUSINESS.email}</span>
+        </address>
         <p className="text-[11px] text-[#8A95A3]">세상을 관찰하고, 변화를 당신의 것으로. © NEMONE INC.</p>
       </div>
     </footer>
