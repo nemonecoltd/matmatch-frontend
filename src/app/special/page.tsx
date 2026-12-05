@@ -5,29 +5,37 @@ import { Sparkles, ChevronRight } from 'lucide-react';
 import BottomTabBar from '@/components/BottomTabBar';
 import AdSlot from '@/components/AdSlot';
 import Header from '@/components/Header';
+import { plainClip, SITE } from '@/lib/specials';
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "NEMONE ORIGINALS | 네모네AIM",
-  description: "네모네AIM이 큐레이션한 프리미엄 기사 묶음 시리즈",
-  alternates: { canonical: 'https://nemoneai.com/special' },
-  openGraph: {
-    title: "SPECIAL SERIES | 네모네AIM",
-    description: "네모네AIM이 큐레이션한 프리미엄 기사 묶음 시리즈",
-    url: 'https://nemoneai.com/special',
-    siteName: '네모네AIM',
-    images: [{ url: 'https://nemoneai.com/banner_store.jpg', width: 1024, height: 500, alt: 'NEMONE ORIGINALS' }],
-    locale: 'ko_KR',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: "SPECIAL SERIES | 네모네AIM",
-    description: "네모네AIM이 큐레이션한 프리미엄 기사 묶음 시리즈",
-    images: ['https://nemoneai.com/banner_store.jpg'],
-  },
-};
+const LIST_TITLE = "NEMONE ORIGINALS — 연재 시리즈 모아보기 | 네모네AIM";
+
+// 시리즈 제목들을 설명에 넣어 "맛의 문명사", "전쟁의 식탁" 같은 시리즈 이름으로 검색한 사람이 이 목록에서도 바로 이어지게 한다.
+export async function generateMetadata(): Promise<Metadata> {
+  let titles: string[] = [];
+  try {
+    const res = await fetch('http://127.0.0.1:8080/specials', { next: { revalidate: 3600 } });
+    if (res.ok) titles = ((await res.json()) as any[]).map((s) => s.title).filter(Boolean);
+  } catch { /* 기본 문구로 */ }
+  const base = "네모네AIM이 연재하는 시리즈 모음.";
+  const description = plainClip(titles.length ? `${base} ${titles.slice(0, 8).join(', ')} 등 ${titles.length}개 시리즈를 한곳에서 읽어 보세요.` : `${base} 미식, 문명사, 여행, 식물, 제주 이야기까지.`, 160);
+  return {
+    title: LIST_TITLE,
+    description,
+    alternates: { canonical: 'https://nemoneai.com/special' },
+    openGraph: {
+      title: LIST_TITLE,
+      description,
+      url: 'https://nemoneai.com/special',
+      siteName: '네모네AIM',
+      images: [{ url: 'https://nemoneai.com/banner_store.jpg', width: 1024, height: 500, alt: 'NEMONE ORIGINALS' }],
+      locale: 'ko_KR',
+      type: 'website',
+    },
+    twitter: { card: 'summary_large_image', title: LIST_TITLE, description, images: ['https://nemoneai.com/banner_store.jpg'] },
+  };
+}
 
 const getThumbnail = (url: string) => {
   if (!url) return "https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200";
@@ -48,8 +56,39 @@ export default async function SpecialListPage() {
     console.error("Fetch Specials Error:", error);
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${SITE}/special#collection`,
+        name: 'NEMONE ORIGINALS',
+        description: '네모네AIM이 연재하는 시리즈 모음',
+        url: `${SITE}/special`,
+        inLanguage: 'ko',
+        isPartOf: { '@type': 'WebSite', name: '네모네AIM', url: SITE },
+        mainEntity: { '@id': `${SITE}/special#list` },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${SITE}/special#list`,
+        name: '연재 시리즈',
+        numberOfItems: specials.length,
+        itemListElement: specials.map((sp: any, i: number) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/special/${sp.id}`, name: sp.title })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: SITE },
+          { '@type': 'ListItem', position: 2, name: '스페셜', item: `${SITE}/special` },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#0c0c0c] text-white selection:bg-[#D4AF37] selection:text-black font-serif italic pb-32">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Header />
 
       <main className="max-w-7xl mx-auto px-6 md:px-8 pt-32 pb-20">
@@ -60,6 +99,11 @@ export default async function SpecialListPage() {
           <h1 className="text-3xl md:text-4xl font-[900] italic leading-[1.15] tracking-tight">
             Nemone Originals
           </h1>
+          {specials.length > 0 && (
+            <p className="mt-4 max-w-3xl break-keep text-sm md:text-base font-light leading-relaxed text-white/50 not-italic">
+              네모네AIM이 연재하는 시리즈 {specials.length}편 — {specials.map((sp: any) => sp.title).join(', ')}. 시리즈를 열면 연재 글을 순서대로 읽을 수 있습니다.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">

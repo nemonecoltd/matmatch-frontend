@@ -1,5 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { Metadata } from 'next';
 import PostActions from './PostActions';
 import CommentsSection from './CommentsSection';
@@ -10,6 +11,7 @@ import ProductRecommendation, { pickProduct, COUPANG_REPLACED_BY_PROMO, type Aff
 import ArticleNavArrows from './ArticleNavArrows';
 import MediaUnit from './MediaUnit';
 import { getServicePostMap } from '@/lib/serviceHome';
+import { getSpecialsByPost } from '@/lib/specials';
 import RelatedAndNext from './RelatedAndNext';
 import MoreToRead from './MoreToRead';
 import { getInternalLinks } from '@/lib/internalLinks';
@@ -240,6 +242,8 @@ export default async function PostDetail({ params }: { params: Promise<{ id: str
 
   // 관리자가 직접 고른 상품이 있으면 우선, 없으면 태그로 자동매칭(전체 상품 목록은
   // 자주 안 바뀌므로 1시간 캐시 — 게시글 fetch와 동일한 revalidate 주기)
+  // 이 글이 속한 시리즈(스페셜) — 글에서 시리즈 페이지로 내부 링크를 걸어 시리즈 페이지가 검색에서 힘을 받게 한다. 조회 실패 시 빈 목록.
+  const seriesList = (await getSpecialsByPost()).get(Number(data.id)) ?? [];
   let recommendedProduct: AffiliateProduct | null = null;
   try {
     const prodRes = await fetch('http://127.0.0.1:8080/affiliate-products', { next: { revalidate: 3600 } });
@@ -376,6 +380,26 @@ export default async function PostDetail({ params }: { params: Promise<{ id: str
           </div>
 
           {(COUPANG_REPLACED_BY_PROMO || recommendedProduct) && <ProductRecommendation product={recommendedProduct} />}
+
+          {seriesList.length > 0 && (
+            <nav aria-label="이 글이 속한 시리즈" className="max-w-7xl mx-auto mb-10 not-italic">
+              {seriesList.map((sp) => (
+                <Link
+                  key={sp.id}
+                  href={`/special/${sp.id}`}
+                  className="group flex items-center gap-4 no-underline bg-white/5 border border-white/10 rounded-2xl p-5 md:p-6 hover:border-[#D4AF37]/40 transition-colors mb-3 last:mb-0"
+                >
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[9px] font-black tracking-widest uppercase text-[#D4AF37]/70">이 글이 속한 시리즈</span>
+                    <p className="text-base md:text-lg font-bold italic text-white/80 group-hover:text-white transition-colors truncate">
+                      {sp.title} 시리즈 전편 보기
+                    </p>
+                  </div>
+                  <span className="text-[#D4AF37]/60 group-hover:text-[#D4AF37] transition-colors text-xl" aria-hidden>→</span>
+                </Link>
+              ))}
+            </nav>
+          )}
 
           {/* RELATED STORIES — NEXT STORY 박스는 삭제(2026-10-03 매출개선, prev/next 이동은
               ArticleNavArrows 좌우 고정 화살표가 계속 담당). 3번째 칸은 related3Override가

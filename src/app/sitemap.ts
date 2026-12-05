@@ -36,9 +36,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
+  // 시리즈의 갱신일 = 소속 글 중 가장 최근 발행일(글이 추가돼도 시리즈 생성일로 고정돼 있으면 크롤러가 갱신을 모른다). 조회 실패 시 생성일.
+  const latestOf = new Map<number, string>()
+  await Promise.all(specials.map(async (s) => {
+    try {
+      const r = await fetch(`http://127.0.0.1:8080/specials/${s.id}`, { next: { revalidate: 3600 } })
+      if (!r.ok) return
+      const d = await r.json()
+      const dates = (Array.isArray(d?.posts) ? d.posts : []).map((p: any) => String(p.created_at || '')).filter(Boolean).sort()
+      if (dates.length) latestOf.set(Number(s.id), dates[dates.length - 1])
+    } catch { /* 생성일로 대체 */ }
+  }))
   const specialUrls = specials.map((s) => ({
     url: `${baseUrl}/special/${s.id}`,
-    lastModified: new Date(s.created_at || new Date()),
+    lastModified: new Date(latestOf.get(Number(s.id)) || s.created_at || new Date()),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))

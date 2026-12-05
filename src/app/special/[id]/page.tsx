@@ -1,10 +1,13 @@
 import React from 'react';
 import { Metadata } from "next";
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ChevronRight, Mail } from 'lucide-react';
 import BottomTabBar from '@/components/BottomTabBar';
 import InFeedAd from '@/components/InFeedAd';
 import Header from '@/components/Header';
+import { getServicePostMap } from '@/lib/serviceHome';
+import { plainClip, SITE } from '@/lib/specials';
 
 // 2026-09-06 페이징 추가(6c17baa) 이후 이 페이지가 전부 500 에러였음(2026-09-21 발견,
 // Search Console에서 5xx 보고로 확인 — 6개 스페셜 전체가 대상, 특정 id 문제가 아니었음).
@@ -17,6 +20,8 @@ import Header from '@/components/Header';
 // 후보에서 아예 제외해야 한다(요청마다 서버에서 새로 렌더 — ISR 캐싱 이득은 포기).
 export const dynamic = 'force-dynamic';
 
+const PAGE_SIZE = 10;
+
 const getThumbnail = (url: string) => {
   if (!url) return "";
   if (url.startsWith('/thumbnails')) {
@@ -25,41 +30,41 @@ const getThumbnail = (url: string) => {
   return url;
 };
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }): Promise<Metadata> {
   const { id } = await params;
+  const page = Math.max(1, parseInt((await searchParams)?.page || '1', 10) || 1);
+  const notFoundMeta: Metadata = { title: '찾을 수 없는 시리즈 | 네모네AIM', robots: { index: false, follow: false } };
   try {
     const res = await fetch(`http://127.0.0.1:8080/specials/${id}`);
+    if (!res.ok) return notFoundMeta;
     const data = await res.json();
-    const title = `${data.title} | NEMONE ORIGINALS`;
-    const description = data.description || '네모네AIM이 큐레이션한 프리미엄 기사 묶음 시리즈';
+    if (!data?.id) return notFoundMeta;
+    const n = Array.isArray(data.posts) ? data.posts.length : 0;
+    if (page > Math.max(1, Math.ceil(n / PAGE_SIZE))) return notFoundMeta;   // 없는 쪽수는 색인하지 않는다
+    // 검색에서 "○○ 시리즈"로 찾는 사람에게 시리즈임·편수를 제목에서 바로 보여 준다. 2페이지 이후는 제목이 겹치지 않게 쪽수를 붙인다.
+    const title = `${data.title} 시리즈${n ? ` ${n}편 모아보기` : ''}${page > 1 ? ` (${page}페이지)` : ''} | 네모네AIM`;
+    const lead = plainClip(data.description, 110);
+    const description = plainClip(`${lead}${lead ? ' ' : ''}${n ? `총 ${n}편의 연재 글을 한곳에서 읽어 보세요.` : '네모네AIM의 연재 시리즈입니다.'}`, 160);
     const imageUrl = getThumbnail(data.bg_image_url) || 'https://nemoneai.com/banner_store.jpg';
+    const url = `${SITE}/special/${id}${page > 1 ? `?page=${page}` : ''}`;
     return {
       title,
       description,
       keywords: data.tags,
-      alternates: { canonical: `https://nemoneai.com/special/${id}` },
+      alternates: { canonical: url },
       openGraph: {
         title,
         description,
-        url: `https://nemoneai.com/special/${id}`,
+        url,
         siteName: '네모네AIM',
         images: [{ url: imageUrl, width: 1200, height: 630, alt: data.title }],
         locale: 'ko_KR',
-        type: 'article',
+        type: 'website',
       },
-      twitter: {
-        card: 'summary_large_image',
-        title,
-        description,
-        images: [imageUrl],
-      },
+      twitter: { card: 'summary_large_image', title, description, images: [imageUrl] },
     };
   } catch (e) {
-    return {
-      title: `NEMONE ORIGINALS #${id} | 네모네AIM`,
-      description: "네모네AIM이 큐레이션한 프리미엄 기사 묶음 시리즈",
-      alternates: { canonical: `https://nemoneai.com/special/${id}` },
-    };
+    return notFoundMeta;
   }
 }
 
@@ -70,8 +75,6 @@ export async function generateStaticParams() {
     return specials.map((s: any) => ({ id: s.id.toString() }));
   } catch (e) { return []; }
 }
-
-const PAGE_SIZE = 10;
 
 export default async function SpecialDetailPage({
   params,
@@ -86,23 +89,57 @@ export default async function SpecialDetailPage({
   let data: any = null;
   try {
     const res = await fetch(`http://127.0.0.1:8080/specials/${id}`);
-    data = await res.json();
+    // 없는 번호(404)는 빈 화면을 200으로 내보내면 색인될 수 있어 진짜 404로 돌려 준다
+    if (res.ok) data = await res.json();
   } catch (e) { console.error(e); }
 
-  if (!data) return <div className="min-h-screen bg-[#0c0c0c] flex items-center justify-center text-[#D4AF37] font-serif italic text-2xl">Loading...</div>;
+  if (!data?.id) notFound();
 
   const allPosts = data.posts || [];
   const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE));
+  if (page > totalPages) notFound();   // 글이 없는 쪽수(?page=99)는 빈 화면을 200으로 내지 않고 404
   const pagedPosts = allPosts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const serviceMap = await getServicePostMap();   // 계열 서비스가 정본인 글은 그 주소를 목록에 싣는다
+  const canonicalOf = (pid: number) => serviceMap.get(Number(pid))?.url ?? `${SITE}/posts/${pid}`;
+  const pageUrl = `${SITE}/special/${id}`;
+  const latest = allPosts.map((p: any) => String(p.created_at || '')).filter(Boolean).sort().pop();
+  const keywords = String(data.tags || '').split(',').map((t: string) => t.trim()).filter(Boolean);
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: data.title,
-    description: data.description,
-    url: `https://nemoneai.com/special/${id}`,
-    image: getThumbnail(data.bg_image_url) || 'https://nemoneai.com/banner_store.jpg',
-    publisher: { '@type': 'Organization', name: '네모네 주식회사', url: 'https://nemoneai.com' },
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${pageUrl}#collection`,
+        name: data.title,
+        description: plainClip(data.description, 300),
+        url: pageUrl,
+        inLanguage: 'ko',
+        image: getThumbnail(data.bg_image_url) || 'https://nemoneai.com/banner_store.jpg',
+        datePublished: data.created_at || undefined,
+        dateModified: latest || data.created_at || undefined,
+        keywords: keywords.length ? keywords.join(', ') : undefined,
+        isPartOf: { '@type': 'WebSite', name: '네모네AIM', url: SITE },
+        publisher: { '@type': 'Organization', name: '네모네 주식회사', url: SITE },
+        mainEntity: { '@id': `${pageUrl}#list` },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${pageUrl}#list`,
+        name: `${data.title} 연재 목록`,
+        numberOfItems: allPosts.length,
+        itemListOrder: 'https://schema.org/ItemListOrderAscending',
+        itemListElement: allPosts.map((p: any, i: number) => ({ '@type': 'ListItem', position: i + 1, url: canonicalOf(p.id), name: p.title })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: SITE },
+          { '@type': 'ListItem', position: 2, name: '스페셜', item: `${SITE}/special` },
+          { '@type': 'ListItem', position: 3, name: data.title, item: pageUrl },
+        ],
+      },
+    ],
   };
 
   return (
@@ -122,6 +159,14 @@ export default async function SpecialDetailPage({
         )}
         
         <div className="relative z-20 max-w-7xl w-full mx-auto px-6 mt-10">
+          <nav aria-label="현재 위치" className="mb-8 text-[11px] font-bold tracking-widest not-italic text-white/40">
+            <Link href="/" className="no-underline text-white/40 hover:text-[#D4AF37]">홈</Link>
+            <span className="mx-2 text-white/20">›</span>
+            <Link href="/special" className="no-underline text-white/40 hover:text-[#D4AF37]">스페셜</Link>
+            <span className="mx-2 text-white/20">›</span>
+            <span className="text-white/60">{data.title}</span>
+          </nav>
+
           <header className="mb-12 text-left max-w-5xl">
             <div className="text-[#D4AF37] text-sm font-black tracking-[0.5em] uppercase mb-4 not-italic border-l-4 border-[#D4AF37] pl-6">
               Special Collection
@@ -175,9 +220,9 @@ export default async function SpecialDetailPage({
                   <span className="text-[#D4AF37] text-[10px] font-black tracking-widest uppercase not-italic mb-4 block px-2 py-1 border border-[#D4AF37]/30 rounded w-fit">
                     {post.category}
                   </span>
-                  <h3 className="text-2xl md:text-4xl font-black italic text-white group-hover:text-[#D4AF37] transition-colors duration-500 leading-tight tracking-tight mb-4">
+                  <h2 className="text-2xl md:text-4xl font-black italic text-white group-hover:text-[#D4AF37] transition-colors duration-500 leading-tight tracking-tight mb-4">
                     {post.title}
-                  </h3>
+                  </h2>
                   <p className="text-white/40 text-sm md:text-base line-clamp-2 leading-relaxed font-light">
                     {(post.body_text || "").replace(/<[^>]*>?/gm, '')}
                   </p>
